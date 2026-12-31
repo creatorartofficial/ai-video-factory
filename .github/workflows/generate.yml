@@ -1,0 +1,56 @@
+name: Cloud 2D & 3D AI Video Factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Video ka topic, language, aur style likhein'
+        required: true
+        default: 'Create a 30-second vertical Reel in Hinglish about 3 mind-blowing space facts using Style C 3D cyber graphics'
+
+jobs:
+  build-and-render-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 1. Checkout Repository & Skills
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 3. Install FFmpeg, Chromium, Edge-TTS, Remotion & OpenCode
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg chromium-browser
+          pip install edge-tts
+          npm install
+          npm install -g opencode-ai
+
+      - name: 4. Run Autonomous AI Agent (2D/3D Skill)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          mkdir -p public out src
+          opencode run "Read and strictly follow all rules in .agents/skills/viral-video-studio/SKILL.md. User Request: ${{ github.event.inputs.prompt }}. Write all code, generate voiceover, and render the final video to out/final.mp4. Do not ask any questions."
+
+      - name: 5. Upload Final MP4 Video (Downloadable)
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-ai-video
+          path: out/final.mp4
+          retention-days: 7
+
+      - name: 6. Auto-Send to Telegram (If Configured)
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        if: env.BOT_TOKEN != '' && env.CHAT_ID != ''
+        run: |
+          curl -F chat_id="$CHAT_ID" \
+               -F video=@"out/final.mp4" \
+               -F caption="Video Ready: ${{ github.event.inputs.prompt }}" \
+               "https://telegram.org{BOT_TOKEN}/sendVideo"
