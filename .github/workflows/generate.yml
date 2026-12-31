@@ -6,7 +6,7 @@ on:
       prompt:
         description: 'Video ka topic, language, aur style likhein'
         required: true
-        default: 'Create a 30-second vertical Reel in Hinglish about 3 mind-blowing space facts using Style C 3D cyber graphics'
+        default: 'Create a 25-second vertical New Year 2027 celebration Reel in Hinglish with animated fireworks, countdown, and big yellow captions'
 
 jobs:
   build-and-render-video:
@@ -33,9 +33,10 @@ jobs:
       - name: 4. Run Autonomous AI Agent (2D/3D Skill)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          USER_PROMPT: ${{ github.event.inputs.prompt }}
         run: |
           mkdir -p public out src
-          opencode run "Read and strictly follow all rules in .agents/skills/viral-video-studio/SKILL.md. User Request: ${{ github.event.inputs.prompt }}. Write all code, generate voiceover, and render the final video to out/final.mp4. Do not ask any questions."
+          opencode run "Read and strictly follow all rules in .agents/skills/viral-video-studio/SKILL.md. User Request: $USER_PROMPT. Write all code, generate voiceover, and render the final video to out/final.mp4. Do not ask any questions."
 
       - name: 5. Upload Final MP4 Video (Downloadable)
         uses: actions/upload-artifact@v4
@@ -48,9 +49,10 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          USER_PROMPT: ${{ github.event.inputs.prompt }}
         if: env.BOT_TOKEN != '' && env.CHAT_ID != ''
         run: |
           curl -F chat_id="$CHAT_ID" \
                -F video=@"out/final.mp4" \
-               -F caption="Video Ready: ${{ github.event.inputs.prompt }}" \
+               -F caption="Video Ready: $USER_PROMPT" \
                "https://telegram.org{BOT_TOKEN}/sendVideo"
