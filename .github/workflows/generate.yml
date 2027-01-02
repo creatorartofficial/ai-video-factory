@@ -46,8 +46,8 @@ jobs:
             echo "::error::GEMINI_API_KEY secret is not set. Add it under Settings -> Secrets and variables -> Actions."
             exit 1
           fi
-          printf '%s\n' "$USER_PROMPT" > /tmp/user_prompt.txt
-          opencode run "Read and strictly follow all rules in .agents/skills/viral-video-studio/SKILL.md. Read the user's video request from /tmp/user_prompt.txt. Update src/, generate voiceover/captions/RMS using the bundled tools/, typecheck with npx tsc --noEmit, render to out/raw.mp4, and normalize to out/final.mp4. Do not ask any questions."
+          AGENT_PROMPT="Read and strictly follow all rules in .agents/skills/viral-video-studio/SKILL.md. User Request: ${USER_PROMPT}. Update src/, generate voiceover/captions/RMS using tools/, run npx tsc --noEmit, render to out/raw.mp4, normalize to out/final.mp4, verify with python3 tools/validate_video.py out/final.mp4, and create out/thumbnail.png, out/metadata.json, and out/review.json. Do not ask any questions."
+          opencode run --print-logs "$AGENT_PROMPT"
 
       - name: 6. Verify Final MP4 Output
         run: |
