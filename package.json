@@ -1,6 +1,14 @@
 {
   "name": "ai-video-factory",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "description": "Pure-code autonomous vertical video factory powered by Remotion, Three.js, SVG, Edge-TTS, FFmpeg, and OpenCode.",
+  "scripts": {
+    "sfx": "node tools/gen-sfx.mjs",
+    "typecheck": "npx tsc --noEmit",
+    "studio": "npx remotion studio src/index.ts",
+    "render": "npx remotion render src/index.ts MainVideo out/raw.mp4 --codec h264 --crf 20 --gl=swangle --overwrite",
+    "normalize": "ffmpeg -y -i out/raw.mp4 -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -b:a 160k -movflags +faststart out/final.mp4"
+  },
   "dependencies": {
     "@remotion/bundler": "^4.0.0",
     "@remotion/cli": "^4.0.0",
@@ -13,5 +21,10 @@
     "remotion": "^4.0.0",
     "three": "^0.160.0",
     "@types/three": "^0.160.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0"
   }
 }

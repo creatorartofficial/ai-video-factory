@@ -1,0 +1,11 @@
+node_modules/
+out/
+public/sfx/
+public/voice.mp3
+public/subs.vtt
+public/bgm.mp3
+.env
+__pycache__/
+*.pyc
+*.log
+.DS_Store

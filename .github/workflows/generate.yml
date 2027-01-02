@@ -22,37 +22,57 @@ jobs:
         with:
           node-version: '20'
 
-      - name: 3. Install FFmpeg, Chromium, Edge-TTS, Remotion & OpenCode
+      - name: 3. Install FFmpeg, Fonts, Edge-TTS, Remotion Browser & OpenCode
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg chromium-browser
-          pip install edge-tts
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          pip3 install --break-system-packages edge-tts
           npm install
+          npx remotion browser ensure
           npm install -g opencode-ai
 
-      - name: 4. Run Autonomous AI Agent (2D/3D Skill)
+      - name: 4. Generate Procedural SFX & Ambient Pad
+        run: |
+          mkdir -p public out src
+          node tools/gen-sfx.mjs 90
+
+      - name: 5. Run Autonomous AI Agent (Pure-Code Video Studio)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           USER_PROMPT: ${{ github.event.inputs.prompt }}
         run: |
-          mkdir -p public out src
-          opencode run "Read and strictly follow all rules in .agents/skills/viral-video-studio/SKILL.md. User Request: $USER_PROMPT. Write all code, generate voiceover, and render the final video to out/final.mp4. Do not ask any questions."
+          set -euo pipefail
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "::error::GEMINI_API_KEY secret is not set. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          printf '%s\n' "$USER_PROMPT" > /tmp/user_prompt.txt
+          opencode run "Read and strictly follow all rules in .agents/skills/viral-video-studio/SKILL.md. Read the user's video request from /tmp/user_prompt.txt. Update src/, generate voiceover/captions/RMS using the bundled tools/, typecheck with npx tsc --noEmit, render to out/raw.mp4, and normalize to out/final.mp4. Do not ask any questions."
 
-      - name: 5. Upload Final MP4 Video (Downloadable)
+      - name: 6. Verify Final MP4 Output
+        run: |
+          python3 tools/validate_video.py out/final.mp4
+
+      - name: 7. Upload Final MP4, Thumbnail & Metadata
         uses: actions/upload-artifact@v4
         with:
           name: final-ai-video
-          path: out/final.mp4
+          path: |
+            out/final.mp4
+            out/thumbnail.png
+            out/metadata.json
+            out/review.json
           retention-days: 7
 
-      - name: 6. Auto-Send to Telegram (If Configured)
+      - name: 8. Auto-Send to Telegram (If Configured)
         env:
           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           USER_PROMPT: ${{ github.event.inputs.prompt }}
         if: env.BOT_TOKEN != '' && env.CHAT_ID != ''
         run: |
-          curl -F chat_id="$CHAT_ID" \
+          curl -fS -X POST \
+               -F chat_id="$CHAT_ID" \
                -F video=@"out/final.mp4" \
                -F caption="Video Ready: $USER_PROMPT" \
-               "https://telegram.org{BOT_TOKEN}/sendVideo"
+               "https://api.telegram.org/bot${BOT_TOKEN}/sendVideo"
